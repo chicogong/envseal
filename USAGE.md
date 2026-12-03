@@ -151,7 +151,7 @@ envseal init
 
 🔍 Scanning for Git repositories in ~/Github...
 Found 5 repositories:
-  [1] envseal (~/Github/chicogong/envseal)
+  [1] envseal (~/Github/tools/envseal)
   [2] my-project (~/Github/my-project)
   [3] api-service (~/Github/api-service)
   ...
