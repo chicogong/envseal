@@ -1208,6 +1208,70 @@ def list_secrets() -> None:
 
 
 @app.command()
+def add(
+    repo_path: Path = typer.Argument(
+        Path.cwd(),
+        help="Path to the repository to track in envseal config",
+    ),
+    name: Optional[str] = typer.Option(
+        None,
+        "--name",
+        "-n",
+        help="Custom repository name (defaults to directory name)",
+    ),
+) -> None:
+    """Add a repository to the envseal config without re-running init."""
+    config_path = Config.get_config_path()
+    if not config_path.exists():
+        console.print("[red]Config not found. Run 'envseal init' first.[/red]")
+        raise typer.Exit(1)
+
+    resolved = repo_path.expanduser().resolve()
+    if not resolved.is_dir():
+        console.print(f"[red]Directory not found: {resolved}[/red]")
+        raise typer.Exit(1)
+
+    repo_name = (name or resolved.name).strip()
+    if not repo_name:
+        console.print("[red]Repository name cannot be empty.[/red]")
+        raise typer.Exit(1)
+
+    config = Config.load(config_path)
+    if any(r.name == repo_name for r in config.repos):
+        console.print(f"[red]Repository '{repo_name}' is already registered.[/red]")
+        raise typer.Exit(1)
+    if any(r.path.expanduser().resolve() == resolved for r in config.repos):
+        console.print(f"[red]Path '{resolved}' is already registered.[/red]")
+        raise typer.Exit(1)
+
+    config.repos.append(Repo(name=repo_name, path=resolved))
+    config.save(config_path)
+    console.print(f"✅ Added [cyan]{repo_name}[/cyan] ({resolved}) to {config_path}")
+
+
+@app.command()
+def remove(
+    repo_name: str = typer.Argument(..., help="Repository name to remove from config"),
+) -> None:
+    """Remove a repository from envseal config (encrypted vault files are untouched)."""
+    config_path = Config.get_config_path()
+    if not config_path.exists():
+        console.print("[red]Config not found. Run 'envseal init' first.[/red]")
+        raise typer.Exit(1)
+
+    config = Config.load(config_path)
+    remaining = [r for r in config.repos if r.name != repo_name]
+    if len(remaining) == len(config.repos):
+        console.print(f"[red]Repository '{repo_name}' not found in config.[/red]")
+        raise typer.Exit(1)
+
+    config.repos = remaining
+    config.save(config_path)
+    console.print(f"✅ Removed [cyan]{repo_name}[/cyan] from {config_path}")
+    console.print("[dim]Encrypted files in the vault were not deleted.[/dim]")
+
+
+@app.command()
 def report(
     output: Path = typer.Option(
         Path("envseal-report.html"),

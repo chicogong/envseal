@@ -36,8 +36,12 @@ Known rough edges and planned improvements. Last reviewed 2026-05-19.
 - local encrypted non-Git vault backend for portable secrets that must not be pushed
 - optional TTL session daemon with crash-safe expiry and no plaintext persistence
 - `envseal pull --all` / `restore` — one-shot full-machine restore
-- `envseal add` / `remove` — manage the repo set without editing YAML
-- `envseal doctor` — environment diagnostics
+- `envseal doctor` — deeper SOPS/age and vault integrity diagnostics
 - Shell completion
-- `.env.example` template generation
 - Multi-key / team support, CI integration examples
+
+## Recently added (post-0.4.0)
+
+- `envseal add` / `envseal remove` — manage tracked repositories in config without re-running `init` or hand-editing YAML
+- `envseal example` — generate value-free `.env.example` templates (key names only, never values)
+- `envseal guard agent-hook` — Claude Code / coding agent `PreToolUse` hook to block accidental reads of `.env` files, age keys, or raw `env`/`printenv` dumps while allowing `.env.example`

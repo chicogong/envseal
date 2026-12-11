@@ -188,6 +188,86 @@ def guard_install(
     console.print(f"✅ Installed secret guard: [cyan]{hook}[/cyan]")
 
 
+@guard_app.command("agent-hook")
+def guard_agent_hook(
+    print_config: bool = typer.Option(
+        False,
+        "--print-config",
+        help="Print a ready-to-paste Claude Code PreToolUse hook snippet and exit",
+    ),
+) -> None:
+    """Evaluate a coding agent PreToolUse JSON payload on stdin to block secret reads."""
+    import json
+    import sys
+
+    from envseal.agent_hook import evaluate_tool_use, format_claude_hook_config
+
+    if print_config:
+        typer.echo(format_claude_hook_config())
+        return
+
+    raw = sys.stdin.read().strip()
+    if not raw:
+        return
+    try:
+        payload = json.loads(raw)
+    except json.JSONDecodeError:
+        return
+    if not isinstance(payload, dict):
+        return
+
+    decision = evaluate_tool_use(payload)
+    if not decision.allow:
+        typer.echo(decision.to_claude_json())
+
+
+def example(
+    source: Path = typer.Argument(
+        Path(".env"),
+        help="Source .env file to extract key names from",
+    ),
+    output: Optional[Path] = typer.Option(  # noqa: UP045
+        None,
+        "--output",
+        "-o",
+        help="Destination template path (default: <source-dir>/.env.example)",
+    ),
+    stdout: bool = typer.Option(
+        False,
+        "--stdout",
+        help="Print the value-free template to stdout instead of writing a file",
+    ),
+    force: bool = typer.Option(
+        False,
+        "--force",
+        help="Overwrite the destination file if it already exists",
+    ),
+) -> None:
+    """Generate a value-free .env.example template (key names only, never values)."""
+    import sys
+
+    from envseal.dotenvio import DotEnvIO
+
+    try:
+        rendered = DotEnvIO().generate_example(source)
+    except (FileNotFoundError, ValueError) as exc:
+        _fail(exc)
+
+    if stdout:
+        sys.stdout.write(rendered)
+        return
+
+    dest = output if output is not None else source.parent / ".env.example"
+    if dest.exists() and not force:
+        _fail(f"Refusing to overwrite existing {dest}; pass --force to replace it.")
+    try:
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(rendered)
+    except OSError as exc:
+        _fail(f"Failed to write {dest}: {exc}")
+    console.print(f"✅ Wrote value-free template to [cyan]{dest}[/cyan]")
+
+
 def doctor() -> None:
     """Check local secret-broker prerequisites without reading any values."""
     store = KeychainStore()
@@ -222,4 +302,5 @@ def register_local_commands(app: typer.Typer) -> None:
     app.command(
         context_settings={"allow_extra_args": True, "ignore_unknown_options": True},
     )(run)
+    app.command()(example)
     app.command()(doctor)
