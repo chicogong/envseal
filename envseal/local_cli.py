@@ -248,6 +248,9 @@ def example(
 
     from envseal.dotenvio import DotEnvIO
 
+    if source.is_dir():
+        _fail(f"Expected a .env file, got a directory: {source}. Pass e.g. '{source / '.env'}'.")
+
     try:
         rendered = DotEnvIO().generate_example(source)
     except (FileNotFoundError, ValueError) as exc:

@@ -30,8 +30,13 @@ FILE_TOOLS = frozenset({"Read", "Edit", "Write", "MultiEdit", "NotebookEdit"})
 SEARCH_TOOLS = frozenset({"Grep", "Glob"})
 BASH_TOOLS = frozenset({"Bash", "Shell", "RunCommand"})
 
-_ENV_DUMP_RE = re.compile(r"(?:^|[;&|]\s*)(?:env|printenv)(?:\s|$)")
+_ENV_DUMP_RE = re.compile(
+    r"(?:^|[;&|]\s*)(?:(?:/usr/bin/|/bin/|command\s+)?(?:env|printenv)(?:\s|$)|export\s+-p(?:\s|$))"
+)
 _DOTENV_TOKEN_RE = re.compile(r"(?:^|[/\\])(\.env(?:\.[^/\\\s\"']+)?)$")
+_INLINE_DOTENV_RE = re.compile(
+    r"""(?:^|[\s"'`(=<>:/\\])(\.env(?:\.[A-Za-z0-9._-]+)?)(?=$|[\s"'`),;:|&])"""
+)
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,12 @@ def is_sensitive_env_path(raw_path: str) -> bool:
             name.endswith(ext) for ext in (".example", ".sample", ".template", ".schema")
         )
 
+    if name.endswith(".env"):
+        return not any(
+            name.endswith(ext)
+            for ext in (".example.env", ".sample.env", ".template.env", ".schema.env")
+        )
+
     normalized = cleaned.replace("\\", "/").lower()
     if "sops/age/keys.txt" in normalized or normalized.endswith("/age/keys.txt"):
         return True
@@ -77,14 +88,14 @@ def is_sensitive_env_path(raw_path: str) -> bool:
 
 
 def _command_touches_secret(command: str) -> str | None:
-    """Inspect a shell command for direct .env reads or full environment dumps."""
+    """Inspect a shell command for direct .env reads, inline script reads, or env dumps."""
     stripped = command.strip()
     if not stripped:
         return None
 
     if _ENV_DUMP_RE.search(stripped):
         return (
-            "Blocked raw environment dump (env/printenv). "
+            "Blocked raw environment dump (env/printenv/export -p). "
             "Use `envseal run -s VAR=ref -- <cmd>` instead of printing secrets."
         )
 
@@ -107,6 +118,14 @@ def _command_touches_secret(command: str) -> str | None:
         if match and is_sensitive_env_path(match.group(1)):
             return (
                 f"Blocked shell command referencing secret file '{match.group(1)}'. "
+                "Inspect `.env.example` or inject secrets via `envseal run`."
+            )
+
+    for inline_match in _INLINE_DOTENV_RE.finditer(stripped):
+        ref = inline_match.group(1)
+        if is_sensitive_env_path(ref):
+            return (
+                f"Blocked inline command referencing secret file '{ref}'. "
                 "Inspect `.env.example` or inject secrets via `envseal run`."
             )
 

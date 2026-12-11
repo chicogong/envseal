@@ -75,3 +75,8 @@ def test_example_command_strips_all_secret_values(tmp_path: Path) -> None:
     # Overwrite with --force
     res_force = runner.invoke(app, ["example", str(env_file), "--force"])
     assert res_force.exit_code == 0, res_force.output
+
+    # Passing a directory fails cleanly with a helpful error
+    res_dir = runner.invoke(app, ["example", str(tmp_path)])
+    assert res_dir.exit_code == 1
+    assert "Expected a .env file" in res_dir.output

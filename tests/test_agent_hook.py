@@ -77,13 +77,28 @@ def test_evaluate_tool_use_blocks_grep_targeting_dotenv() -> None:
 
 
 def test_evaluate_tool_use_blocks_bash_cat_dotenv_and_env_dump() -> None:
-    for cmd in ("cat .env", "head -n 20 apps/api/.env.prod", "printenv", "echo hi && env"):
+    for cmd in (
+        "cat .env",
+        "head -n 20 apps/api/.env.prod",
+        "printenv",
+        "echo hi && env",
+        "/usr/bin/env",
+        "export -p",
+        "python3 -c \"print(open('.env').read())\"",
+        "cat secrets/prod.env",
+    ):
         decision = evaluate_tool_use({"tool_name": "Bash", "tool_input": {"command": cmd}})
         assert decision.allow is False, f"expected deny for: {cmd}"
 
 
 def test_evaluate_tool_use_allows_safe_bash_commands() -> None:
-    for cmd in ("cat .env.example", "pytest -q", "envseal run -s API_KEY=app/prod/api -- pytest"):
+    for cmd in (
+        "cat .env.example",
+        "pytest -q",
+        "envseal run -s API_KEY=app/prod/api -- pytest",
+        "python3 -c \"print(open('.env.example').read())\"",
+        "cat prod.example.env",
+    ):
         decision = evaluate_tool_use({"tool_name": "Bash", "tool_input": {"command": cmd}})
         assert decision.allow is True, f"expected allow for: {cmd}"
 
