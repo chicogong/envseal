@@ -325,6 +325,10 @@ commit, share with teammates, or drop into a wiki.
 | `envseal pull REPO` | Decrypt and pull from vault | `--env ENV`, `--replace`, `--stdout` |
 | `envseal list` | Browse every project's secrets in the terminal (key names only) | - |
 | `envseal report` | Write a shareable static HTML overview (key names only) | `--output PATH` |
+| `envseal add [PATH]` | Track a repository in config without re-running `init` | `--name NAME` |
+| `envseal remove REPO` | Remove a repository from config (vault files untouched) | - |
+| `envseal example [FILE]` | Generate a value-free `.env.example` template (key names only) | `--output PATH`, `--stdout`, `--force` |
+| `envseal guard agent-hook` | Claude Code `PreToolUse` hook blocking `.env` / key reads | `--print-config` |
 
 ## 🔄 Push / Status Flow (Key-Only)
 
