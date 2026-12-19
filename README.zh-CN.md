@@ -11,7 +11,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-green.svg)](LICENSE)
 [![Code style: ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/astral-sh/ruff)
 
-🌐 [**官网**](https://chicogong.github.io/envseal/) &middot; 📦 [PyPI](https://pypi.org/project/envseal-vault/) &middot; 🤖 [AI agent 指南](docs/ai-agents.md)
+🌐 [**官网**](https://products.aimake.cc/envseal/) &middot; 📦 [PyPI](https://pypi.org/project/envseal-vault/) &middot; 🤖 [AI agent 指南](docs/ai-agents.md)
 
 [English](README.md) | [中文](README.zh-CN.md)
 
